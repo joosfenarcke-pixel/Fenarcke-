@@ -3,24 +3,151 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fénarcke - Solutions Digitales & Gestion de Stock</title>
-  <style>
-    body { font-family: Arial, sans-serif; max-width: 700px; margin: 40px auto; padding: 20px; line-height: 1.6; color: #222; }
-    h1 { color: #0b5ed7; }
-    .box { background: #f4f6f8; padding: 15px; border-radius: 8px; margin-top: 20px; }
-  </style>
+  <title>Fénarcke — Maîtrisez vos stocks</title>
+  <script src="https://tailwindcss.com"></script>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://fedapay.com"></script>
 </head>
-<body>
-  <h1>Fénarcke</h1>
-  <p><strong>Solutions logicielles et gestion de stock en ligne pour commerçants et entreprises.</strong></p>
-  <div class="box">
-    <h2>Nos Services</h2>
-    <ul>
-      <li>Application de gestion de stock et suivi des ventes (StockPro)</li>
-      <li>Création de solutions digitales sur mesure</li>
-    </ul>
-    <p><strong>Tarifs :</strong> Abonnements mensuels accessibles à partir de 5 000 FCFA.</p>
+<body class="bg-slate-50 text-slate-800 font-sans">
+
+  <nav class="bg-white border-b px-4 py-3 flex justify-between items-center sticky top-0 z-40">
+    <span class="font-bold text-xl text-blue-800">FENARCKE</span>
+    <div id="nav-guest" class="flex gap-2">
+      <button onclick="openAuth('login')" class="px-3 py-1.5 text-sm border rounded-lg">Connexion</button>
+      <button onclick="openAuth('signup')" class="px-3.5 py-1.5 text-sm text-white bg-blue-600 rounded-lg">Essai Gratuit</button>
+    </div>
+    <div id="nav-user" class="hidden flex items-center gap-3">
+      <span id="user-email" class="text-xs text-slate-500"></span>
+      <button onclick="logout()" class="px-3 py-1.5 text-sm text-red-600 border border-red-200 rounded-lg">Déconnexion</button>
+    </div>
+  </nav>
+
+  <main id="landing-view">
+    <section class="bg-[#0B2545] text-white py-16 px-4 text-center">
+      <h1 class="text-3xl sm:text-5xl font-extrabold mb-4">Maîtrisez vos stocks. Anticipez vos ventes.</h1>
+      <p class="text-blue-100 max-w-xl mx-auto mb-8">La plateforme intelligente de gestion de stock, inventaires et ventes pour les entreprises africaines.</p>
+      <button onclick="openAuth('signup')" class="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg">Essai Gratuit 14 Jours</button>
+    </section>
+
+    <section class="py-12 px-4 max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="bg-white p-6 rounded-xl border"><h3 class="font-bold mb-2">📦 Gestion des Stocks</h3><p class="text-sm text-slate-600">Suivez vos entrées, sorties et alertes en temps réel.</p></div>
+      <div class="bg-white p-6 rounded-xl border"><h3 class="font-bold mb-2">📊 Fénarcke Intelligence</h3><p class="text-sm text-slate-600">Identifiez vos meilleurs produits et anticipez vos ventes.</p></div>
+      <div class="bg-white p-6 rounded-xl border"><h3 class="font-bold mb-2">💰 Ventes & Marges</h3><p class="text-sm text-slate-600">Calculez automatiquement votre chiffre d'affaires.</p></div>
+    </section>
+
+    <section class="py-12 px-4 bg-white border-t text-center">
+      <h2 class="text-2xl font-bold mb-2">Abonnement Pro — 5 000 FCFA / mois</h2>
+      <p class="text-sm text-slate-500 mb-6">Paiement sécurisé par MTN Mobile Money, Moov Money ou Celtiis</p>
+      <button id="pay-btn" type="button" class="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg">Payer par Mobile Money (5 000 FCFA)</button>
+    </section>
+  </main>
+
+  <section id="dashboard-view" class="hidden max-w-4xl mx-auto px-4 py-8">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold">Tableau de bord</h1>
+        <button id="pay-btn-dash" type="button" class="mt-2 px-4 py-1.5 bg-green-600 text-white text-xs font-semibold rounded-lg">Passer à Fénarcke Pro (5 000 FCFA)</button>
+      </div>
+      <div class="bg-blue-50 border border-blue-200 px-4 py-2 rounded-lg">
+        <span class="text-xs text-blue-700 block">Valeur du stock</span>
+        <span id="total-val" class="text-lg font-extrabold text-blue-900">0 FCFA</span>
+      </div>
+    </div>
+    <form id="prod-form" class="bg-white p-4 rounded-xl border grid grid-cols-1 sm:grid-cols-4 gap-3 mb-6">
+      <input type="text" id="p-name" placeholder="Nom du produit" required class="px-3 py-2 border rounded-lg text-sm">
+      <input type="number" id="p-qty" placeholder="Quantité" min="1" required class="px-3 py-2 border rounded-lg text-sm">
+      <input type="number" id="p-price" placeholder="Prix (FCFA)" min="0" required class="px-3 py-2 border rounded-lg text-sm">
+      <button type="submit" class="bg-blue-600 text-white font-semibold py-2 rounded-lg text-sm">+ Ajouter</button>
+    </form>
+    <div class="bg-white rounded-xl border overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-100 border-b"><tr><th class="p-3">Produit</th><th class="p-3">Qté</th><th class="p-3">Prix</th><th class="p-3">Total</th><th class="p-3"></th></tr></thead>
+        <tbody id="p-list" class="divide-y"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div id="auth-modal" class="hidden fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 relative">
+      <button onclick="closeAuth()" class="absolute top-4 right-4 text-slate-400 font-bold">✕</button>
+      <h2 id="auth-title" class="text-xl font-bold mb-4">Créer un compte</h2>
+      <div id="auth-msg" class="hidden mb-3 p-2.5 rounded text-xs"></div>
+      <form id="auth-form" class="space-y-3">
+        <input type="email" id="a-email" required placeholder="Adresse e-mail" class="w-full px-3 py-2 border rounded-lg text-sm">
+        <input type="password" id="a-pass" required minlength="6" placeholder="Mot de passe (6 car. min)" class="w-full px-3 py-2 border rounded-lg text-sm">
+        <button type="submit" id="a-btn" class="w-full py-2.5 bg-blue-600 text-white font-semibold rounded-lg text-sm">Valider</button>
+      </form>
+      <button type="button" id="a-switch" onclick="switchMode()" class="mt-4 w-full text-center text-xs text-blue-600 font-semibold">Déjà un compte ? Se connecter</button>
+    </div>
   </div>
-  <p><strong>Contact :</strong> contact@fenarcke.com | Bénin</p>
+
+  <script>
+    const SUPABASE_URL = "https://supabase.co";
+    const SUPABASE_KEY = "sb_publishable_C7cbqO8uyanOZtRhinsjgw_ciD1zQJg";
+    const FEDAPAY_PUBLIC_KEY = "pk_live_2abQvYUJLDxEdsG3ANYr2aa8";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    let mode = 'signup', user = null;
+
+    if (window.FedaPay) {
+      FedaPay.init('#pay-btn', { public_key: FEDAPAY_PUBLIC_KEY, transaction: { amount: 5000, description: 'Abonnement Fénarcke Pro (1 Mois)' } });
+      FedaPay.init('#pay-btn-dash', { public_key: FEDAPAY_PUBLIC_KEY, transaction: { amount: 5000, description: 'Abonnement Fénarcke Pro (1 Mois)' } });
+    }
+
+    function openAuth(m) { mode = m; updateUI(); document.getElementById('auth-msg').classList.add('hidden'); document.getElementById('auth-modal').classList.remove('hidden'); }
+    function closeAuth() { document.getElementById('auth-modal').classList.add('hidden'); }
+    function switchMode() { mode = mode === 'signup' ? 'login' : 'signup'; updateUI(); }
+    function updateUI() {
+      document.getElementById('auth-title').textContent = mode === 'signup' ? "Créer un compte" : "Connexion";
+      document.getElementById('a-btn').textContent = mode === 'signup' ? "Créer mon compte" : "Se connecter";
+      document.getElementById('a-switch').textContent = mode === 'signup' ? "Déjà un compte ? Se connecter" : "Pas de compte ? S'inscrire";
+    }
+    function showMsg(t, err = true) {
+      const el = document.getElementById('auth-msg'); el.textContent = t;
+      el.className = `mb-3 p-2.5 rounded text-xs ${err ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'}`;
+      el.classList.remove('hidden');
+    }
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('a-email').value.trim(), password = document.getElementById('a-pass').value;
+      const res = mode === 'signup' ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+      if (res.error) return showMsg(res.error.message);
+      if (res.data.session) { closeAuth(); enterDash(res.data.user); }
+      else showMsg("Compte créé ! Désactivez 'Confirm email' dans Supabase pour entrer directement.", false);
+    });
+
+    async function logout() { await sb.auth.signOut(); location.reload(); }
+    function enterDash(u) {
+      user = u; document.getElementById('user-email').textContent = u.email;
+      document.getElementById('nav-guest').classList.add('hidden'); document.getElementById('nav-user').classList.remove('hidden');
+      document.getElementById('landing-view').classList.add('hidden'); document.getElementById('dashboard-view').classList.remove('hidden');
+      render();
+    }
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const { data } = await sb.auth.getSession();
+      if (data.session) enterDash(data.session.user);
+    });
+
+    const key = () => `fnk_${user ? user.id : 'g'}`;
+    const get = () => JSON.parse(localStorage.getItem(key()) || '[]');
+    const save = (d) => { localStorage.setItem(key(), JSON.stringify(d)); render(); };
+
+    document.getElementById('prod-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const d = get();
+      d.push({ id: Date.now(), n: document.getElementById('p-name').value, q: +document.getElementById('p-qty').value, p: +document.getElementById('p-price').value });
+      save(d); e.target.reset();
+    });
+
+    function del(id) { save(get().filter(x => x.id !== id)); }
+    function render() {
+      const d = get(), tb = document.getElementById('p-list'); let tot = 0;
+      if (!d.length) { tb.innerHTML = '<tr><td colspan="5" class="p-4 text-center text-slate-400">Aucun produit.</td></tr>'; document.getElementById('total-val').textContent = '0 FCFA'; return; }
+      tb.innerHTML = d.map(x => { const s = x.q * x.p; tot += s; return `<tr><td class="p-3 font-medium">${x.n}</td><td class="p-3">${x.q}</td><td class="p-3">${x.p} FCFA</td><td class="p-3 font-bold">${s} FCFA</td><td class="p-3 text-right"><button onclick="del(${x.id})" class="text-red-600 text-xs">Supprimer</button></td></tr>`; }).join('');
+      document.getElementById('total-val').textContent = `${tot.toLocaleString('fr-FR')} FCFA`;
+    }
+  </script>
 </body>
 </html>
